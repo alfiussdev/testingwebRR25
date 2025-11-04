@@ -152,30 +152,89 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 
     // ================================
-    // Scroll Animations
+    // Enhanced Scroll Animations
     // ================================
 
     const observerOptions = {
         threshold: 0.1,
-        rootMargin: '0px 0px -100px 0px'
+        rootMargin: '0px 0px -80px 0px'
     };
 
     const observer = new IntersectionObserver((entries) => {
-        entries.forEach(entry => {
+        entries.forEach((entry, index) => {
             if (entry.isIntersecting) {
-                entry.target.style.opacity = '1';
-                entry.target.style.transform = 'translateY(0)';
+                // Add staggered delay for multiple items
+                setTimeout(() => {
+                    entry.target.classList.add('active');
+                }, index * 100);
+                observer.unobserve(entry.target);
             }
         });
     }, observerOptions);
 
-    // Animate feature cards
-    document.querySelectorAll('.feature-card, .step-card, .why-card, .pricing-card').forEach(card => {
-        card.style.opacity = '0';
-        card.style.transform = 'translateY(30px)';
-        card.style.transition = 'opacity 0.6s ease, transform 0.6s ease';
+    // Animate cards with reveal classes
+    document.querySelectorAll('.feature-card, .step-card, .why-card, .pricing-card').forEach((card, index) => {
+        card.classList.add('reveal');
         observer.observe(card);
     });
+
+    // Animate testimonial cards
+    document.querySelectorAll('.testimonial-card').forEach((card, index) => {
+        card.classList.add('reveal-scale');
+        observer.observe(card);
+    });
+
+    // Animate sections
+    document.querySelectorAll('.section-title, .section-subtitle').forEach(element => {
+        element.classList.add('reveal');
+        observer.observe(element);
+    });
+
+    // ================================
+    // Parallax Effect
+    // ================================
+
+    window.addEventListener('scroll', throttle(() => {
+        const scrolled = window.pageYOffset;
+
+        // Parallax for hero elements
+        const hero = document.querySelector('.hero');
+        if (hero) {
+            const heroElements = hero.querySelectorAll('.hero-title, .hero-subtitle, .video-placeholder');
+            heroElements.forEach((element, index) => {
+                const speed = 0.3 + (index * 0.1);
+                const yPos = -(scrolled * speed);
+                element.style.transform = `translateY(${yPos}px)`;
+            });
+        }
+
+        // Floating animation for integration icons
+        const integrationItems = document.querySelectorAll('.integration-item');
+        integrationItems.forEach((item, index) => {
+            const speed = 0.2 + (index * 0.05);
+            const yPos = Math.sin(scrolled * 0.002 + index) * 10;
+            item.style.transform = `translateY(${yPos}px)`;
+        });
+    }, 16));
+
+    // ================================
+    // Mouse Move Parallax (Subtle)
+    // ================================
+
+    document.addEventListener('mousemove', throttle((e) => {
+        const { clientX, clientY } = e;
+        const centerX = window.innerWidth / 2;
+        const centerY = window.innerHeight / 2;
+
+        const moveX = (clientX - centerX) / 50;
+        const moveY = (clientY - centerY) / 50;
+
+        // Apply to feature cards
+        document.querySelectorAll('.feature-card').forEach((card, index) => {
+            const depth = (index % 3 + 1) * 0.5;
+            card.style.transform = `translate(${moveX * depth}px, ${moveY * depth}px)`;
+        });
+    }, 50));
 
     // ================================
     // Video Placeholder Click
@@ -287,6 +346,178 @@ document.addEventListener('DOMContentLoaded', function() {
 
     window.addEventListener('load', () => {
         document.body.classList.add('loaded');
+    });
+
+    // ================================
+    // Counter Animation
+    // ================================
+
+    function animateCounter(element, target, duration = 2000) {
+        const start = 0;
+        const increment = target / (duration / 16);
+        let current = start;
+
+        const timer = setInterval(() => {
+            current += increment;
+            if (current >= target) {
+                element.textContent = target + '+';
+                clearInterval(timer);
+            } else {
+                element.textContent = Math.floor(current);
+            }
+        }, 16);
+    }
+
+    // Observe and trigger counter for numbers
+    const counterObserver = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting && !entry.target.classList.contains('counted')) {
+                entry.target.classList.add('counted');
+                const text = entry.target.textContent;
+                const match = text.match(/(\d+)/);
+                if (match) {
+                    const number = parseInt(match[0]);
+                    animateCounter(entry.target, number);
+                }
+            }
+        });
+    }, { threshold: 0.5 });
+
+    // Apply to specific elements with numbers (like "500+ businesses")
+    document.querySelectorAll('.shield, .author-rating').forEach(element => {
+        counterObserver.observe(element);
+    });
+
+    // ================================
+    // Magnetic Button Effect
+    // ================================
+
+    document.querySelectorAll('.btn-primary').forEach(button => {
+        button.addEventListener('mousemove', (e) => {
+            const rect = button.getBoundingClientRect();
+            const x = e.clientX - rect.left - rect.width / 2;
+            const y = e.clientY - rect.top - rect.height / 2;
+
+            button.style.transform = `translate(${x * 0.2}px, ${y * 0.2}px)`;
+        });
+
+        button.addEventListener('mouseleave', () => {
+            button.style.transform = 'translate(0, 0)';
+        });
+    });
+
+    // ================================
+    // Floating Elements (Decorative)
+    // ================================
+
+    function createFloatingElement() {
+        const floater = document.createElement('div');
+        floater.className = 'floating-element';
+        floater.style.cssText = `
+            position: fixed;
+            width: ${Math.random() * 100 + 50}px;
+            height: ${Math.random() * 100 + 50}px;
+            background: radial-gradient(circle, rgba(233, 30, 140, 0.05) 0%, transparent 70%);
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 0;
+            left: ${Math.random() * 100}%;
+            top: ${Math.random() * 100}%;
+            animation: float ${Math.random() * 10 + 10}s ease-in-out infinite;
+            opacity: ${Math.random() * 0.5 + 0.2};
+        `;
+
+        document.body.appendChild(floater);
+
+        // Remove after animation
+        setTimeout(() => {
+            floater.remove();
+        }, 20000);
+    }
+
+    // Create some floating elements
+    for (let i = 0; i < 5; i++) {
+        setTimeout(() => createFloatingElement(), i * 2000);
+    }
+
+    // ================================
+    // Text Shimmer Effect on Highlight
+    // ================================
+
+    document.querySelectorAll('.highlight').forEach(element => {
+        element.addEventListener('mouseenter', () => {
+            element.style.backgroundSize = '200% 200%';
+            element.style.animation = 'gradientShift 1s ease infinite';
+        });
+
+        element.addEventListener('mouseleave', () => {
+            element.style.animation = 'none';
+        });
+    });
+
+    // ================================
+    // Pricing Card Tilt Effect
+    // ================================
+
+    document.querySelectorAll('.pricing-card').forEach(card => {
+        card.addEventListener('mousemove', (e) => {
+            const rect = card.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+
+            const centerX = rect.width / 2;
+            const centerY = rect.height / 2;
+
+            const rotateX = (y - centerY) / 20;
+            const rotateY = (centerX - x) / 20;
+
+            card.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) translateY(-8px)`;
+        });
+
+        card.addEventListener('mouseleave', () => {
+            card.style.transform = 'perspective(1000px) rotateX(0) rotateY(0) translateY(0)';
+        });
+    });
+
+    // ================================
+    // Progress Bar Animation for Features
+    // ================================
+
+    const progressObserver = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                const progressBars = entry.target.querySelectorAll('.progress-bar');
+                progressBars.forEach((bar, index) => {
+                    setTimeout(() => {
+                        bar.style.width = bar.dataset.progress || '100%';
+                    }, index * 200);
+                });
+            }
+        });
+    }, { threshold: 0.3 });
+
+    document.querySelectorAll('section').forEach(section => {
+        progressObserver.observe(section);
+    });
+
+    // ================================
+    // Smooth Reveal for Images
+    // ================================
+
+    const imageObserver = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                entry.target.style.opacity = '1';
+                entry.target.style.filter = 'blur(0)';
+            }
+        });
+    }, { threshold: 0.1 });
+
+    document.querySelectorAll('img, .video-placeholder').forEach(img => {
+        img.style.opacity = '0';
+        img.style.filter = 'blur(10px)';
+        img.style.transition = 'opacity 0.8s ease, filter 0.8s ease';
+        imageObserver.observe(img);
     });
 });
 
